@@ -20,6 +20,12 @@ router.get("/", async (req, res) => {
 // إضافة منتج جديد مع صورة
 router.post("/", upload.single("image"), async (req, res) => {
   try {
+    // ⬇️ أضف هذه الأسطر للتشخيص
+    console.log("📥 BODY:", req.body);
+    console.log("📥 FILE:", req.file ? "موجود" : "لا يوجد");
+    console.log("📥 SIZES:", req.body.sizes);
+    console.log("📥 INGREDIENTS:", req.body.ingredients);
+
     if (!req.file) {
       return res.status(400).json({ error: "الرجاء رفع صورة" });
     }
@@ -37,20 +43,28 @@ router.post("/", upload.single("image"), async (req, res) => {
 
     const productData = {
       name: req.body.name,
-      price: req.body.price,
+      price: Number(req.body.price),
       categoryName: req.body.categoryName,
-      imageUrl: result.secure_url
+      imageUrl: result.secure_url,
+      ingredients: [],
+      sizes: []
     };
 
+    // معالجة المكونات
     if (req.body.ingredients) {
       try {
         productData.ingredients = JSON.parse(req.body.ingredients);
-      } catch {
-        productData.ingredients = [];
-      }
+      } catch (e) {}
     }
 
-    // ✨ حالة المنتج
+    // معالجة الأحجام
+    if (req.body.sizes) {
+      try {
+        productData.sizes = JSON.parse(req.body.sizes);
+      } catch (e) {}
+    }
+
+    // حالة المنتج
     if (req.body.isAvailable !== undefined) {
       productData.isAvailable =
         req.body.isAvailable === "true" || req.body.isAvailable === true;
@@ -69,19 +83,29 @@ router.post("/", upload.single("image"), async (req, res) => {
 router.put("/:id", upload.single("image"), async (req, res) => {
   try {
     const updates = {};
+
     if (req.body.name) updates.name = req.body.name;
     if (req.body.price) updates.price = Number(req.body.price);
     if (req.body.categoryName) updates.categoryName = req.body.categoryName;
 
+    // معالجة المكونات
     if (req.body.ingredients !== undefined) {
       try {
         updates.ingredients = JSON.parse(req.body.ingredients);
-      } catch {
+      } catch (e) {
         updates.ingredients = [];
       }
     }
 
-    // ✨ حالة المنتج
+    // معالجة الأحجام
+    if (req.body.sizes !== undefined) {
+      try {
+        updates.sizes = JSON.parse(req.body.sizes);
+      } catch (e) {
+        updates.sizes = [];
+      }
+    }
+
     if (req.body.isAvailable !== undefined) {
       updates.isAvailable =
         req.body.isAvailable === "true" || req.body.isAvailable === true;
@@ -105,6 +129,7 @@ router.put("/:id", upload.single("image"), async (req, res) => {
       new: true,
       runValidators: true
     });
+
     if (!updated) return res.status(404).json({ error: "المنتج غير موجود" });
     res.json(updated);
   } catch (err) {
